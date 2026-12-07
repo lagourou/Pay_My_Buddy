@@ -7,9 +7,8 @@ import org.springframework.boot.SpringApplication;
 
 public class OcP6ApplicationTest {
 
-    @Test
-    void contextLoads() {
-    }
+    // L'ancien test contextLoads() était vide (pas de @SpringBootTest) : il ne chargeait rien.
+    // Le démarrage complet de l'application est désormais vérifié par SecurityIntegrationTest.
 
     @Test
     void testMain() {

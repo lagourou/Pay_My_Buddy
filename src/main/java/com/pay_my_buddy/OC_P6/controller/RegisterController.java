@@ -7,6 +7,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.pay_my_buddy.OC_P6.dto.RegisterRequestDTO;
 import com.pay_my_buddy.OC_P6.model.User;
@@ -32,19 +33,20 @@ public class RegisterController {
         return "register";
     }
 
+    // BindingResult doit suivre IMMÉDIATEMENT le paramètre validé (@Valid) : sinon Spring lève
+    // une exception au lieu de remplir "result", et les erreurs ne s'affichent jamais dans le formulaire.
     @PostMapping("/register")
-    public String registerUser(@Valid @ModelAttribute("user") RegisterRequestDTO userDto, Model model,
-            BindingResult result) {
+    public String registerUser(@Valid @ModelAttribute("user") RegisterRequestDTO userDto, BindingResult result,
+            Model model, RedirectAttributes redirectAttributes) {
 
         if (result.hasErrors()) {
             log.warn("Erreur dans le formulaire d'inscription");
-            model.addAttribute("user", userDto);
             return "register";
         }
 
         if (userRepository.findByEmail(userDto.getEmail()).isPresent()) {
 
-            log.warn("Email déjà utilisé : {}", userDto.getEmail());
+            log.warn("Tentative d'inscription avec un email déjà utilisé");
             model.addAttribute("error", "Email déjà utilisé");
             return "register";
         }
@@ -54,8 +56,9 @@ public class RegisterController {
         user.setPassword(passwordEncoder.encode(userDto.getPassword()));
         userRepository.save(user);
 
-        log.info("Nouvel utilisateur inscrit : {}", userDto.getEmail());
-        model.addAttribute("success", "Inscription réussie");
+        log.info("Nouvel utilisateur inscrit (ID: {})", user.getId());
+        // Attribut "flash" : contrairement au Model, il survit à la redirection vers /login
+        redirectAttributes.addFlashAttribute("success", "Inscription réussie");
         return "redirect:/login";
     }
 

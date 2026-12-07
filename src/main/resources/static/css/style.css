@@ -239,6 +239,28 @@ body {
   color: #007bff;
 }
 
+/* Bouton de déconnexion (formulaire POST) affiché comme un lien du menu */
+.heading nav .logout-form {
+  display: inline;
+  margin: 0;
+}
+
+.heading nav .logout-form button {
+  margin-left: 30px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #000;
+  font: inherit;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.heading nav .logout-form button:hover {
+  color: #007bff;
+}
+
 /*Page d'ajout de relation*/
 .tank {
   max-width: 600px;

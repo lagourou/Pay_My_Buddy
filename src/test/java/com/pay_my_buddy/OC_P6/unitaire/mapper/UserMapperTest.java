@@ -25,7 +25,8 @@ class UserMapperTest {
         assertNotNull(dto);
         assertEquals("Laurent", dto.getUsername());
         assertEquals("laurent@example.com", dto.getEmail());
-        assertEquals("securePass", dto.getPassword());
+        // Le mot de passe haché ne doit jamais être renvoyé vers le formulaire de profil
+        assertNull(dto.getPassword());
     }
 
     @Test

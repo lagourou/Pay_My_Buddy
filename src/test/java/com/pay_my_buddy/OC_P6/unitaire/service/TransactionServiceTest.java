@@ -11,9 +11,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,6 +29,7 @@ import com.pay_my_buddy.OC_P6.mapper.TransactionMapper;
 import com.pay_my_buddy.OC_P6.model.Transaction;
 import com.pay_my_buddy.OC_P6.model.User;
 import com.pay_my_buddy.OC_P6.repository.TransactionRepository;
+import com.pay_my_buddy.OC_P6.repository.UserConnectionsRepository;
 import com.pay_my_buddy.OC_P6.repository.UserRepository;
 import com.pay_my_buddy.OC_P6.service.TransactionService;
 
@@ -34,6 +40,9 @@ class TransactionServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private UserConnectionsRepository userConnectionsRepository;
 
     @Mock
     private TransactionMapper transactionMapper;
@@ -70,17 +79,23 @@ class TransactionServiceTest {
         transaction.setDescription("Paiement");
     }
 
+    /** Simule un expéditeur (id 1) et un destinataire (id 2) existants et en relation. */
+    private void mockValidSenderAndReceiver() {
+        when(userRepository.findIdByEmail("jean@example.com")).thenReturn(Optional.of(2L));
+        when(userConnectionsRepository.existsByUserIdAndConnectionId(1L, 2L)).thenReturn(true);
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(sender));
+        when(userRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(receiver));
+    }
+
     @Test
     void testAddNewTransactionSuccess() {
 
         // Simule l'ajout d'une transaction réussie
-        when(userRepository.findById(1L)).thenReturn(Optional.of(sender));
-        when(userRepository.findByEmail("jean@example.com")).thenReturn(Optional.of(receiver));
+        mockValidSenderAndReceiver();
         when(transactionRepository.save(any(Transaction.class))).thenReturn(transaction);
         when(transactionMapper.toTransactionResponseDTO(any(Transaction.class)))
                 .thenReturn(new TransactionResponseDTO());
 
-        // Vérifie que la transaction est ajoutée correctement
         TransactionResponseDTO result = transactionService.addNewTransaction(1L, "jean@example.com",
                 BigDecimal.valueOf(20), "Paiement");
 
@@ -89,30 +104,139 @@ class TransactionServiceTest {
     }
 
     @Test
+    void testAddNewTransactionAppliesFeeAndUpdatesBalances() {
+
+        // 20 € envoyés => 0,10 € de frais (0,5 %) : l'expéditeur paie 20,10 €, le destinataire reçoit 20 €
+        mockValidSenderAndReceiver();
+
+        transactionService.addNewTransaction(1L, "jean@example.com", new BigDecimal("20.00"), "Paiement");
+
+        assertEquals(0, new BigDecimal("79.90").compareTo(sender.getAccountBalance()));
+        assertEquals(0, new BigDecimal("70.00").compareTo(receiver.getAccountBalance()));
+
+        // Les frais sont enregistrés avec la transaction
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionRepository).save(captor.capture());
+        assertEquals(new BigDecimal("0.10"), captor.getValue().getFee());
+        assertEquals(new BigDecimal("20.00"), captor.getValue().getAmount());
+    }
+
+    @Test
+    void testAddNewTransactionLocksAccountsInIdOrder() {
+
+        // Paiement de l'utilisateur 2 vers l'utilisateur 1 : le verrou est quand même posé
+        // d'abord sur l'id 1 puis sur l'id 2 (ordre fixe => pas d'interblocage)
+        when(userRepository.findIdByEmail("laurent@example.com")).thenReturn(Optional.of(1L));
+        when(userConnectionsRepository.existsByUserIdAndConnectionId(2L, 1L)).thenReturn(true);
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(sender));
+        when(userRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(receiver));
+
+        transactionService.addNewTransaction(2L, "laurent@example.com", BigDecimal.TEN, "Remboursement");
+
+        InOrder order = inOrder(userRepository);
+        order.verify(userRepository).findByIdForUpdate(1L);
+        order.verify(userRepository).findByIdForUpdate(2L);
+    }
+
+    @Test
     void testAddNewTransactionInsufficientBalance() {
 
         // Simule un solde insuffisant
         sender.setAccountBalance(BigDecimal.valueOf(5));
+        mockValidSenderAndReceiver();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(sender));
-        when(userRepository.findByEmail("jean@example.com")).thenReturn(Optional.of(receiver));
-        // Vérifie que l'exception est levée
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> transactionService.addNewTransaction(1L, "jean@example.com", BigDecimal.valueOf(20), "Paiement"));
         assertEquals("Le solde de l'expéditeur est insuffisant.", exception.getMessage());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    void testAddNewTransactionInsufficientBalanceBecauseOfFee() {
+
+        // Solde exactement égal au montant : les frais de 0,5 % le rendent insuffisant
+        sender.setAccountBalance(new BigDecimal("20.00"));
+        mockValidSenderAndReceiver();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> transactionService.addNewTransaction(1L, "jean@example.com", new BigDecimal("20.00"), "Paiement"));
     }
 
     @Test
     void testAddNewTransactionNegativeAmount() {
 
-        // Vérifie qu'une transaction avec un montant négatif est rejetée
-        when(userRepository.findById(1L)).thenReturn(Optional.of(sender));
-        when(userRepository.findByEmail("jean@example.com")).thenReturn(Optional.of(receiver));
-
+        // Vérifie qu'une transaction avec un montant négatif est rejetée, sans accès à la base
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> transactionService.addNewTransaction(1L, "jean@example.com", BigDecimal.valueOf(-10),
                         "Paiement"));
         assertEquals("Le montant doit être supérieur à zéro.", exception.getMessage());
+        verify(userRepository, never()).findIdByEmail(any());
+    }
+
+    @Test
+    void testAddNewTransactionNullAmount() {
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> transactionService.addNewTransaction(1L, "jean@example.com", null, "Paiement"));
+        assertEquals("Le montant doit être supérieur à zéro.", exception.getMessage());
+    }
+
+    @Test
+    void testAddNewTransactionTooManyDecimals() {
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> transactionService.addNewTransaction(1L, "jean@example.com", new BigDecimal("10.555"),
+                        "Paiement"));
+        assertEquals("Le montant ne peut pas avoir plus de 2 décimales.", exception.getMessage());
+    }
+
+    @Test
+    void testAddNewTransactionReceiverNotFound() {
+
+        when(userRepository.findIdByEmail("inconnu@example.com")).thenReturn(Optional.empty());
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> transactionService.addNewTransaction(1L, "inconnu@example.com", BigDecimal.TEN, "Paiement"));
+        assertEquals("Le destinataire n'existe pas", exception.getMessage());
+    }
+
+    @Test
+    void testAddNewTransactionToSelfIsRejected() {
+
+        // L'expéditeur (id 1) essaie de se payer lui-même
+        when(userRepository.findIdByEmail("laurent@example.com")).thenReturn(Optional.of(1L));
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> transactionService.addNewTransaction(1L, "laurent@example.com", BigDecimal.TEN, "Paiement"));
+        assertEquals("Vous ne pouvez pas vous envoyer de l'argent à vous-même.", exception.getMessage());
+        verify(userRepository, never()).findByIdForUpdate(anyLong());
+    }
+
+    @Test
+    void testAddNewTransactionToNonConnectionIsRejected() {
+
+        // Le destinataire existe mais ne fait pas partie des relations de l'expéditeur
+        when(userRepository.findIdByEmail("jean@example.com")).thenReturn(Optional.of(2L));
+        when(userConnectionsRepository.existsByUserIdAndConnectionId(1L, 2L)).thenReturn(false);
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> transactionService.addNewTransaction(1L, "jean@example.com", BigDecimal.TEN, "Paiement"));
+        assertEquals("Ce destinataire ne fait pas partie de vos relations.", exception.getMessage());
+        verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    void testAddNewTransaction_UserNotFound() {
+
+        // Simule le cas où l'expéditeur n'existe pas en base de données
+        when(userRepository.findIdByEmail("jean@example.com")).thenReturn(Optional.of(2L));
+        when(userConnectionsRepository.existsByUserIdAndConnectionId(1L, 2L)).thenReturn(true);
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.empty());
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> transactionService.addNewTransaction(1L, "jean@example.com", BigDecimal.valueOf(20), "Paiement"));
+
+        assertEquals("L'expéditeur n'existe pas", exception.getMessage());
     }
 
     @Test
@@ -121,14 +245,14 @@ class TransactionServiceTest {
         // Simule la récupération de l'historique des transactions
         when(userRepository.findById(1L)).thenReturn(Optional.of(sender));
         when(transactionRepository.findBySenderId(1L)).thenReturn(Arrays.asList(transaction));
-        when(transactionRepository.findByReceiverId(1L)).thenReturn(Arrays.asList());
+        when(transactionRepository.findByReceiverId(1L)).thenReturn(List.of(transaction));
         when(transactionMapper.toTransactionResponseDTO(any(Transaction.class)))
                 .thenReturn(new TransactionResponseDTO());
 
         List<TransactionResponseDTO> result = transactionService.getUserTransactionHistory(1L);
 
         assertNotNull(result);
-        assertEquals(1, result.size());
+        assertEquals(2, result.size());
     }
 
     @Test
@@ -140,44 +264,6 @@ class TransactionServiceTest {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> transactionService.getUserTransactionHistory(1L));
         assertEquals("L'utilisateur n'existe pas", exception.getMessage());
-    }
-
-    @Test
-    void testFeedAccountSuccess() {
-
-        // Simule une recharge de compte réussie
-        when(userRepository.findById(1L)).thenReturn(Optional.of(sender));
-        when(transactionRepository.save(any(Transaction.class))).thenReturn(transaction);
-        when(transactionMapper.toTransactionResponseDTO(any(Transaction.class)))
-                .thenReturn(new TransactionResponseDTO());
-
-        TransactionResponseDTO result = transactionService.feedAccount(1L, BigDecimal.valueOf(50), "Recharge");
-
-        assertNotNull(result);
-        verify(transactionRepository, times(1)).save(any(Transaction.class));
-    }
-
-    @Test
-    void testFeedAccountNegativeAmount() {
-
-        // Vérifie qu'un montant négatif est rejetée
-        when(userRepository.findById(Long.valueOf(1))).thenReturn(Optional.of(sender));
-
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                () -> transactionService.feedAccount(Long.valueOf(1), BigDecimal.valueOf(-10), "Recharge"));
-        assertEquals("Le montant du dépôt doit être supérieur à zéro.", exception.getMessage());
-    }
-
-    @Test
-    void testAddNewTransaction_UserNotFound() {
-
-        // Simule le cas où l'expéditeur n'existe pas en base de données
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
-
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                () -> transactionService.addNewTransaction(1L, "jean@example.com", BigDecimal.valueOf(20), "Paiement"));
-
-        assertEquals("L'expéditeur n'existe pas", exception.getMessage());
     }
 
     @Test
@@ -194,18 +280,6 @@ class TransactionServiceTest {
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
-    }
-
-    @Test
-    void testFeedAccount_UserNotFound() {
-
-        // Simule le cas où l'utilisateur recherché n'existe pas en base de données
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
-
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                () -> transactionService.feedAccount(1L, BigDecimal.valueOf(50), "Recharge"));
-
-        assertEquals("L'utilisateur n'existe pas", exception.getMessage());
     }
 
 }

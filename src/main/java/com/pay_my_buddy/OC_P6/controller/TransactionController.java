@@ -3,6 +3,8 @@ package com.pay_my_buddy.OC_P6.controller;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +18,7 @@ import com.pay_my_buddy.OC_P6.service.TransactionService;
 import com.pay_my_buddy.OC_P6.service.UserConnectionsService;
 import com.pay_my_buddy.OC_P6.service.UserService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -45,11 +48,18 @@ public class TransactionController {
     }
 
     @PostMapping("/pay")
-    public String pay(@ModelAttribute TransactionRequestDTO transactionRequest,
+    public String pay(@Valid @ModelAttribute TransactionRequestDTO transactionRequest, BindingResult bindingResult,
             @AuthenticationPrincipal UserDetailsImplements userDetails, RedirectAttributes redirectAttributes) {
 
+        // Les contraintes du DTO (email, description, montant) sont désormais réellement vérifiées
+        if (bindingResult.hasErrors()) {
+            log.warn("Paiement refusé : formulaire invalide");
+            redirectAttributes.addFlashAttribute("error", "Erreur : " + firstErrorMessage(bindingResult));
+            return "redirect:/transaction";
+        }
+
         try {
-            log.info("Paiement en cours pour {}", transactionRequest.getEmail());
+            log.info("Paiement en cours (utilisateur ID: {})", userDetails.getId());
             transactionService.addNewTransaction(userDetails.getId(), transactionRequest.getEmail(),
                     transactionRequest.getAmount(), transactionRequest.getDescription());
 
@@ -61,20 +71,36 @@ public class TransactionController {
         return "redirect:/transaction";
     }
 
+    /**
+     * Dépôt d'argent sur son propre compte.
+     * <p>
+     * Attention : aucune page n'appelle cet endpoint et aucun prestataire de paiement n'est branché.
+     * Le montant est donc validé et plafonné par {@link AccountBalanceRequestDTO} pour limiter les abus.
+     */
     @PostMapping("/payment")
-    public String payment(@ModelAttribute AccountBalanceRequestDTO balanceRequest,
+    public String payment(@Valid @ModelAttribute AccountBalanceRequestDTO balanceRequest, BindingResult bindingResult,
             @AuthenticationPrincipal UserDetailsImplements userDetails, RedirectAttributes redirectAttributes)
             throws Exception {
 
-        User user = userService.getUserByEmail(userDetails.getEmail());
-        if (user != null) {
-
-            log.info("Ajout de {} à la balance de l'utilisateur {}", balanceRequest.getAmount(), user.getEmail());
-            userService.addBalance(user, balanceRequest.getAmount());
+        if (bindingResult.hasErrors()) {
+            log.warn("Dépôt refusé : montant invalide");
+            redirectAttributes.addFlashAttribute("error", "Erreur : " + firstErrorMessage(bindingResult));
+            return "redirect:/transaction";
         }
+
+        // Recherche par id (fiable même si l'utilisateur vient de changer d'email)
+        User user = userService.getUserById(userDetails.getId());
+        log.info("Dépôt de {} sur le compte de l'utilisateur ID: {}", balanceRequest.getAmount(), user.getId());
+        userService.addBalance(user, balanceRequest.getAmount());
 
         redirectAttributes.addFlashAttribute("success", "Dépôt réussi");
 
         return "redirect:/transaction";
+    }
+
+    /** Renvoie le premier message d'erreur de validation, à afficher à l'utilisateur. */
+    private String firstErrorMessage(BindingResult bindingResult) {
+        FieldError fieldError = bindingResult.getFieldError();
+        return fieldError != null ? fieldError.getDefaultMessage() : "formulaire invalide";
     }
 }

@@ -35,10 +35,10 @@ import com.pay_my_buddy.OC_P6.dto.RegisterRequestDTO;
 import com.pay_my_buddy.OC_P6.mapper.UserMapper;
 import com.pay_my_buddy.OC_P6.model.User;
 import com.pay_my_buddy.OC_P6.service.UserService;
-import com.pay_my_buddy.OC_P6.unitaire.configuration.SecurityConfigTest;
+import com.pay_my_buddy.OC_P6.unitaire.configuration.TestSecurityConfig;
 
 @WebMvcTest(ProfilController.class)
-@Import(SecurityConfigTest.class)
+@Import(TestSecurityConfig.class)
 public class ProfilControllerTest {
 
     @Autowired

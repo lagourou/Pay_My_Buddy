@@ -32,6 +32,16 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void testHandleEmailAlreadyUsedException() {
+        EmailAlreadyUsedException exception = new EmailAlreadyUsedException("Cet email est déjà utilisé");
+
+        String result = globalExceptionHandler.handleEmailAlreadyUsedException(exception, redirectAttributes);
+
+        assertEquals("redirect:/profil", result);
+        assertEquals("Cet email est déjà utilisé", redirectAttributes.getFlashAttributes().get("error"));
+    }
+
+    @Test
     void testHandleInsufficientBalanceException() {
         InsufficientBalanceException exception = new InsufficientBalanceException("Solde insuffisant");
 

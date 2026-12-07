@@ -8,9 +8,15 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+/**
+ * Configuration de sécurité SIMPLIFIÉE pour les tests unitaires de contrôleurs (tout est autorisé).
+ * <p>
+ * Elle ne vérifie donc pas les vraies règles : celles-ci (accès anonyme, CSRF, déconnexion en POST...)
+ * sont testées avec la vraie {@code SecurityConfig} dans {@code SecurityIntegrationTest}.
+ */
 @TestConfiguration // Indique que cette classe est une configuration spécifique aux tests
 @EnableWebSecurity // Active la sécurité web
-public class SecurityConfigTest {
+public class TestSecurityConfig {
 
     // Initialise un encodeur de mot de passe avec BCrypt
     @Bean

@@ -1,0 +1,22 @@
+# Dependabot ouvre automatiquement une pull request quand une dépendance a une nouvelle version
+# (en particulier les correctifs de sécurité). La CI vérifie ensuite que tout fonctionne encore.
+version: 2
+updates:
+  # Dépendances Maven (Spring Boot, MapStruct, Lombok, MySQL...)
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # Actions utilisées par le workflow GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # Image de base du Dockerfile (eclipse-temurin)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

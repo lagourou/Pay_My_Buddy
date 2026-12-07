@@ -18,6 +18,14 @@ public class GlobalExceptionHandler {
         return "redirect:/login";
     }
 
+    @ExceptionHandler(EmailAlreadyUsedException.class)
+    public String handleEmailAlreadyUsedException(EmailAlreadyUsedException ex,
+            RedirectAttributes redirectAttributes) {
+        log.warn("Email déjà utilisé lors de la modification du profil");
+        redirectAttributes.addFlashAttribute("error", ex.getMessage());
+        return "redirect:/profil";
+    }
+
     @ExceptionHandler(InsufficientBalanceException.class)
     public String handleInsufficientBalanceException(InsufficientBalanceException ex,
             RedirectAttributes redirectAttributes) {

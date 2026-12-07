@@ -9,6 +9,9 @@ import com.pay_my_buddy.OC_P6.model.User;
 @Mapper(componentModel = "spring")
 public interface UserMapper {
 
+    // Le mot de passe (haché) n'est jamais recopié vers le formulaire de profil :
+    // l'utilisateur saisit un nouveau mot de passe s'il souhaite le changer.
+    @Mapping(target = "password", ignore = true)
     public RegisterRequestDTO toRegisterRequestDTO(User user);
 
     @Mapping(target = "id", ignore = true)

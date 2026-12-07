@@ -9,10 +9,10 @@ INSERT INTO user_connections (user_id, connection_id) VALUES
     (1, 3),
     (1, 4);
 
-INSERT INTO transaction (id, sender, receiver, description, amount, transaction_date) VALUES
-    (1, 1, 4, 'Paiement du loyer', 200.00, '2025-05-11 04:18:39'),
-    (2, 1, 3, 'Remboursement', 30.00, '2025-05-11 04:19:05'),
-    (3, 1, 2, 'Paiement pour services', 150.00, '2025-05-11 04:19:23');
+INSERT INTO transaction (sender, receiver, description, amount, transaction_date) VALUES
+    (1, 4, 'Paiement du loyer', 200.00, '2025-05-11 04:18:39'),
+    (1, 3, 'Remboursement', 30.00, '2025-05-11 04:19:05'),
+    (1, 2, 'Paiement pour services', 150.00, '2025-05-11 04:19:23');
 
 
 

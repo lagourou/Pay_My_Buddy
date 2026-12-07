@@ -20,12 +20,15 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        log.info("Recherche utilisateur avec email: {}", email);
+        // Niveau DEBUG : l'email est une donnée personnelle, il ne doit pas remplir les logs de production
+        log.debug("Recherche utilisateur avec email: {}", email);
 
+        // Ce message n'est pas affiché à l'utilisateur : Spring Security le remplace par
+        // "Bad credentials", ce qui évite de révéler si un compte existe.
         User user = userRepository.findByEmail(email)
                 .orElseThrow(
                         () -> new UsernameNotFoundException("L'utilisateur avec l'email " + email + " n'existe pas"));
-        log.info("Utilisateur trouvé: {}", email);
+        log.debug("Utilisateur trouvé: {}", email);
         return new UserDetailsImplements(user);
     }
 

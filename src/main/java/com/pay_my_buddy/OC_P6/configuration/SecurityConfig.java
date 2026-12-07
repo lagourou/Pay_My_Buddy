@@ -9,7 +9,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,18 +43,22 @@ public class SecurityConfig {
         public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
                 log.info("Définition des règles de sécurité");
-                return http.authorizeHttpRequests(auth -> auth.requestMatchers("/", "/login", "/register").permitAll()
-                                .requestMatchers("/css/**").permitAll()
-                                .requestMatchers("/add", "/userConnections", "/profil", "/transaction", "/pay")
-                                .authenticated()
+                return http.authorizeHttpRequests(auth -> auth
+                                // Pages publiques et ressources statiques
+                                .requestMatchers("/", "/login", "/register", "/css/**").permitAll()
+                                // Sonde de santé utilisée par Docker / la CI (n'expose que UP/DOWN)
+                                .requestMatchers("/actuator/health").permitAll()
+                                // Tout le reste nécessite d'être connecté
                                 .anyRequest().authenticated())
                                 .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/transaction", true)
                                                 .permitAll())
+                                // Déconnexion uniquement en POST (comportement par défaut de Spring Security) :
+                                // le jeton CSRF est exigé, un simple lien externe ne peut plus déconnecter
+                                // l'utilisateur.
                                 .logout(logout -> logout
-                                                .logoutRequestMatcher(new AntPathRequestMatcher("/logout", "GET"))
+                                                .logoutUrl("/logout")
                                                 .logoutSuccessUrl("/login?logout")
                                                 .permitAll())
-
                                 .build();
         }
 }

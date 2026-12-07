@@ -8,6 +8,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,16 +19,18 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class TransactionRequestDTO {
 
-    @NotBlank
-    @Email
+    @NotBlank(message = "Veuillez sélectionner une relation")
+    @Email(message = "L'email du destinataire n'est pas valide")
     private String email;
 
-    @NotBlank
-    @Size(min = 5, max = 50)
+    @NotBlank(message = "La description est requise")
+    @Size(min = 5, max = 50, message = "La description doit contenir entre 5 et 50 caractères")
     private String description;
 
-    @DecimalMin(value = "0.1")
-    @Digits(integer = 10, fraction = 1)
+    // 2 décimales, comme les colonnes amount et account_balance (DECIMAL(10,2))
+    @NotNull(message = "Le montant est requis")
+    @DecimalMin(value = "0.01", message = "Le montant doit être supérieur à zéro")
+    @Digits(integer = 8, fraction = 2, message = "Le montant ne peut pas avoir plus de 2 décimales")
     @NumberFormat(style = NumberFormat.Style.NUMBER)
     private BigDecimal amount;
 

@@ -1,4 +1,8 @@
-version: '3.8'
+# La clé "version" a été retirée : elle est obsolète avec Docker Compose v2.
+#
+# Les mots de passe ne sont plus écrits dans ce fichier : ils sont lus dans un fichier .env
+# placé À CÔTÉ de docker-compose.yml sur le serveur (jamais commité), par exemple :
+#   MYSQL_ROOT_PASSWORD=un_mot_de_passe_long_et_unique
 
 services:
 
@@ -6,11 +10,18 @@ services:
     image: mysql:8
     container_name: mysqldb
     environment:
-      - MYSQL_ROOT_PASSWORD=TON_MDP_ROOT
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD doit être défini dans .env}
     volumes:
       - mysql_data:/var/lib/mysql
     networks:
       - backend
+    # Le port 3306 n'est volontairement pas publié : la base n'est joignable que par les API
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   stockmeat-api:
     build: /opt/stockmeat
@@ -20,7 +31,8 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - mysqldb
+      mysqldb:
+        condition: service_healthy
     networks:
       - backend
 
@@ -31,8 +43,11 @@ services:
       - /opt/paymybuddy/.env
     ports:
       - "8081:8081"
+    # Attend que MySQL soit réellement prêt (et pas seulement que le conteneur soit lancé)
     depends_on:
-      - mysqldb
+      mysqldb:
+        condition: service_healthy
+    restart: unless-stopped
     networks:
       - backend
 

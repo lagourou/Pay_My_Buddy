@@ -27,3 +27,6 @@ Thumbs.db
 .env
 *.env
 
+
+# JAR copié à la racine pour construire l'image Docker
+app.jar

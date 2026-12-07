@@ -14,6 +14,7 @@ import com.pay_my_buddy.OC_P6.configuration.UserDetailsImplements;
 import com.pay_my_buddy.OC_P6.dto.RegisterRequestDTO;
 import com.pay_my_buddy.OC_P6.dto.UserConnectionsResponseDTO;
 import com.pay_my_buddy.OC_P6.exception.ContactAlreadyExistException;
+import com.pay_my_buddy.OC_P6.exception.EmailAlreadyUsedException;
 import com.pay_my_buddy.OC_P6.exception.EntityNotFoundException;
 import com.pay_my_buddy.OC_P6.exception.FriendAlreadyExistsException;
 import com.pay_my_buddy.OC_P6.exception.InsufficientBalanceException;
@@ -56,7 +57,6 @@ public class UserService {
      * @throws UserNotFoundException si l'utilisateur n'existe pas
      */
     public User getUserByEmail(String email) throws UserNotFoundException {
-        System.out.println("Recherche utilisateur avec email : " + email);
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException("Utilisateur introuvable"));
     }
@@ -85,16 +85,26 @@ public class UserService {
      *
      * @param updatedUser les nouvelles informations de l'utilisateur
      * @param id          l'ID de l'utilisateur
+     * @throws EmailAlreadyUsedException si le nouvel email appartient déjà à un autre compte
      * @throws Exception si la mise à jour échoue
      */
     public void updateUser(RegisterRequestDTO updatedUser, Long id) throws Exception {
         User user = getUserById(id);
+
+        // L'email sert d'identifiant de connexion : il doit rester unique
+        String newEmail = updatedUser.getEmail();
+        if (newEmail != null && !newEmail.isBlank() && userRepository.existsByEmailAndIdNot(newEmail, id)) {
+            throw new EmailAlreadyUsedException("Cet email est déjà utilisé par un autre compte");
+        }
+
         user = mergeUpdateUser(user, updatedUser);
         saveUser(user);
 
+        // Le mot de passe (même haché) n'a pas besoin d'être conservé dans la session :
+        // credentials à null, comme le fait Spring Security après une authentification réussie.
         UserDetailsImplements updatedDetails = new UserDetailsImplements(user);
         UsernamePasswordAuthenticationToken newAuth = new UsernamePasswordAuthenticationToken(
-                updatedDetails, updatedDetails.getPassword(), updatedDetails.getAuthorities());
+                updatedDetails, null, updatedDetails.getAuthorities());
 
         SecurityContextHolder.getContext().setAuthentication(newAuth);
     }

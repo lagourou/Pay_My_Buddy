@@ -1,0 +1,4 @@
+# Seul le JAR est nécessaire pour construire l'image.
+# Tout le reste (sources, target/, .git, et surtout un éventuel .env) est exclu du contexte Docker.
+*
+!app.jar

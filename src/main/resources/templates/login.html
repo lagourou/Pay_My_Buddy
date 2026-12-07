@@ -39,6 +39,10 @@
         <p th:if="${param.error}" class="alert-error">
           Identifiant/mot de passe incorrect
         </p>
+        <p th:if="${param.logout}" class="alert-success">
+          Vous êtes déconnecté
+        </p>
+        <p th:if="${success}" th:text="${success}" class="alert-success"></p>
       </div>
     </div>
   </body>

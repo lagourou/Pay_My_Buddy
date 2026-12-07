@@ -3,7 +3,6 @@ package com.pay_my_buddy.OC_P6.model;
 import java.math.BigDecimal;
 import java.util.Set;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -39,10 +38,11 @@ public class User {
     @Column(name = "username")
     private String username;
 
-    @Column(name = "email")
+    // Unicité garantie aussi par la base : l'email sert d'identifiant de connexion
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password")
+    @Column(name = "password", nullable = false)
     private String password;
 
     @Column(name = "account_balance", precision = 10, scale = 2)
@@ -52,9 +52,11 @@ public class User {
     @JoinTable(name = "user_connections", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "connection_id"))
     private Set<User> friends;
 
-    @OneToMany(mappedBy = "sender", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    // Pas de cascade : l'historique financier ne doit pas être supprimé avec l'utilisateur
+    // (la base l'interdit d'ailleurs : ON DELETE RESTRICT dans script.sql).
+    @OneToMany(mappedBy = "sender", fetch = FetchType.LAZY)
     private Set<Transaction> sentTransactions;
 
-    @OneToMany(mappedBy = "receiver", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "receiver", fetch = FetchType.LAZY)
     private Set<Transaction> receivedTransactions;
 }

@@ -20,6 +20,7 @@ public interface TransactionMapper {
 
     @Mapping(target = "sender.id", source = "senderId")
     @Mapping(target = "receiver.id", source = "receiverId")
+    @Mapping(target = "fee", ignore = true)
     Transaction toTransaction(TransactionResponseDTO transactionDTO);
 
 }

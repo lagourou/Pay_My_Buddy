@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.pay_my_buddy.OC_P6.dto.RegisterRequestDTO;
 import com.pay_my_buddy.OC_P6.dto.UserConnectionsResponseDTO;
 import com.pay_my_buddy.OC_P6.exception.ContactAlreadyExistException;
+import com.pay_my_buddy.OC_P6.exception.EmailAlreadyUsedException;
 import com.pay_my_buddy.OC_P6.exception.EntityNotFoundException;
 import com.pay_my_buddy.OC_P6.exception.FriendAlreadyExistsException;
 import com.pay_my_buddy.OC_P6.exception.InsufficientBalanceException;
@@ -232,6 +233,41 @@ class UserServiceTest {
         assertEquals("LaurentUpdated", user.getUsername());
         assertEquals("laurent.updated@example.com", user.getEmail());
         verify(userRepository, times(1)).save(user);
+    }
+
+    @Test
+    void testUpdateUserWithEmailAlreadyUsedIsRejected() {
+
+        // L'email demandé appartient déjà à un autre compte : la modification est refusée
+        RegisterRequestDTO updatedUser = new RegisterRequestDTO();
+        updatedUser.setUsername("LaurentUpdated");
+        updatedUser.setEmail("deja.pris@example.com");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmailAndIdNot("deja.pris@example.com", 1L)).thenReturn(true);
+
+        EmailAlreadyUsedException exception = assertThrows(EmailAlreadyUsedException.class,
+                () -> userService.updateUser(updatedUser, 1L));
+
+        assertEquals("Cet email est déjà utilisé par un autre compte", exception.getMessage());
+        verify(userRepository, org.mockito.Mockito.never()).save(user);
+        // Aucune donnée n'a été modifiée
+        assertEquals("laurent@example.com", user.getEmail());
+    }
+
+    @Test
+    void testUpdateUserDoesNotKeepPasswordInSecurityContext() throws Exception {
+
+        // Après mise à jour, la session ne contient plus le mot de passe (credentials à null)
+        RegisterRequestDTO updatedUser = new RegisterRequestDTO();
+        updatedUser.setUsername("LaurentUpdated");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        userService.updateUser(updatedUser, 1L);
+
+        assertNull(org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication().getCredentials());
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
     }
 
     @Test
