@@ -1,74 +1,230 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Page d'inscription</title>
+    <title>Inscription — Pay My Buddy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap"
+    />
     <link rel="stylesheet" th:href="@{/css/style.css}" />
   </head>
   <body>
-    <div class="cadre-register">
-      <div class="header">
-        <button class="btn-register"><strong>Pay My
-            Buddy</strong></button>
-      </div>
-      <div class="container">
+    <main class="pmb-auth">
+      <section class="pmb-card pmb-auth-card">
+        <div class="pmb-auth-head">
+          <span class="pmb-logo pmb-logo-lg"
+            ><span class="pmb-logo-mark"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                stroke-width="2.4"
+              >
+                <path d="M4 8h15l-4-4" />
+                <path d="M20 16H5l4 4" /></svg></span
+          ></span>
+          <h1>Créer un compte</h1>
+          <p>Rejoignez vos amis en moins d’une minute.</p>
+        </div>
+        <div class="pmb-alerts">
+          <div th:if="${error}" class="pmb-alert pmb-alert-error" role="alert">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+            <p th:text="${error}"></p>
+          </div>
+          <div
+            th:if="${success}"
+            class="pmb-alert pmb-alert-success"
+            role="status"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="m8 12 3 3 5-6" />
+            </svg>
+            <p th:text="${success}"></p>
+          </div>
+          <div
+            th:if="${param.error}"
+            class="pmb-alert pmb-alert-error"
+            role="alert"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+            <p th:text="${param.error}"></p>
+          </div>
+          <div
+            th:if="${param.success}"
+            class="pmb-alert pmb-alert-success"
+            role="status"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="m8 12 3 3 5-6" />
+            </svg>
+            <p th:text="${param.success}"></p>
+          </div>
+        </div>
         <form
           th:action="@{/register}"
           th:object="${user}"
           method="post"
-          class="register-form">
-          <div th:if="${#fields.hasErrors('username')}" class="alert-danger">
-            <p th:each="err : ${#fields.errors('username')}" th:text="${err}"
-              class="error-message"></p>
+          class="pmb-auth-form"
+        >
+          <div
+            class="pmb-field"
+            th:classappend="${#fields.hasErrors('username')} ? 'pmb-field-error'"
+          >
+            <label class="pmb-label" for="username">Nom d’utilisateur</label>
+            <div class="pmb-control">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+              </svg>
+              <input
+                id="username"
+                type="text"
+                th:field="*{username}"
+                class="pmb-input"
+                placeholder="ex. username78"
+                autocomplete="username"
+                required
+              />
+            </div>
+            <ul
+              th:if="${#fields.hasErrors('username')}"
+              class="pmb-field-errors"
+            >
+              <li
+                th:each="err : ${#fields.errors('username')}"
+                th:text="${err}"
+              ></li>
+            </ul>
           </div>
-          <input
-            id="username"
-            type="text"
-            name="username"
-            th:field="*{username}"
-            placeholder="Username"
-            class="styled-input"
-            th:value="${''}" required />
-          <div th:if="${error}" class="alert-danger">
-            <p th:text="${error}"></p>
+          <div
+            class="pmb-field"
+            th:classappend="${#fields.hasErrors('email')} ? 'pmb-field-error'"
+          >
+            <label class="pmb-label" for="email">Adresse e-mail</label>
+            <div class="pmb-control">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="m22 6-10 7L2 6" />
+              </svg>
+              <input
+                id="email"
+                type="email"
+                th:field="*{email}"
+                class="pmb-input"
+                placeholder="nom@exemple.com"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <ul th:if="${#fields.hasErrors('email')}" class="pmb-field-errors">
+              <li th:each="err : ${#fields.errors('email')}" th:text="${err}"></li>
+            </ul>
           </div>
-
-          <input
-            id="email"
-            type="email"
-            name="email"
-            th:field="*{email}"
-            placeholder="Mail"
-            class="styled-input"
-            autocomplete="off"
-            th:value="${''}" required />
-          <input
-            id="password"
-            type="password"
-            name="password"
-            th:field="*{password}"
-            placeholder="Mot de passe"
-            class="styled-input"
-            autocomplete="new-password"
-            required />
-          <button type="submit"
-            class="submit-register"><strong>S'inscrire</strong></button>
+          <div
+            class="pmb-field"
+            th:classappend="${#fields.hasErrors('password')} ? 'pmb-field-error'"
+          >
+            <label class="pmb-label" for="password">Mot de passe</label>
+            <div class="pmb-control">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <input
+                id="password"
+                type="password"
+                th:field="*{password}"
+                class="pmb-input"
+                placeholder="8 caractères minimum"
+                autocomplete="new-password"
+                minlength="8"
+                maxlength="64"
+                required
+              />
+            </div>
+            <ul th:if="${#fields.hasErrors('password')}" class="pmb-field-errors">
+              <li th:each="err : ${#fields.errors('password')}" th:text="${err}"></li>
+            </ul>
+          </div>
+          <button type="submit" class="pmb-btn pmb-btn-primary pmb-btn-block">
+            S’inscrire
+          </button>
         </form>
-        <div th:if="${success}" class="alert-success">
-          <p th:text="${success}"></p>
-        </div>
-        <footer class="form-footer">
-          <a href="/login" class="link">Déjà inscrit ?
-            Connectez-vous</a>
-        </footer>
-        <div class="alert-container">
-          <p th:if="${param.error}" th:text="${param.error}"
-            class="alert-error"></p>
-          <p th:if="${param.success}" th:text="${param.success}"
-            class="alert-success"></p>
-        </div>
-      </div>
-    </div>
+        <p class="pmb-auth-foot">
+          Déjà inscrit ?
+          <a th:href="@{/login}" class="pmb-link">Connectez-vous</a>
+        </p>
+      </section>
+    </main>
   </body>
 </html>

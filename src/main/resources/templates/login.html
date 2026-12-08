@@ -1,49 +1,161 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Page de connexion</title>
+    <title>Connexion — Pay My Buddy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap"
+    />
     <link rel="stylesheet" th:href="@{/css/style.css}" />
   </head>
   <body>
-    <div class="cadre-login">
-      <div class="header">
-        <button class="btn-pmb"><strong>Pay My Buddy</strong></button>
-      </div>
-      <form th:action="@{/login}" method="post" class="login-form">
-        <input
-          id="email"
-          type="email"
-          name="username"
-          placeholder="Mail"
-          class="styled-input"
-          required
-        />
-        <input
-          id="password"
-          type="password"
-          name="password"
-          placeholder="Mot de passe"
-          class="styled-input"
-          required
-        />
-        <button type="submit" class="submit-login">
-          <strong>Se connecter</strong>
-        </button>
-      </form>
-      <footer class="form-footer">
-        <a href="/register" class="link">Créer un compte</a>
-      </footer>
-      <div class="alert-container">
-        <p th:if="${param.error}" class="alert-error">
-          Identifiant/mot de passe incorrect
+    <main class="pmb-auth">
+      <section class="pmb-card pmb-auth-card">
+        <div class="pmb-auth-head">
+          <span class="pmb-logo pmb-logo-lg"
+            ><span class="pmb-logo-mark"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 8h15l-4-4" />
+                <path d="M20 16H5l4 4" /></svg></span
+          ></span>
+          <h1>Bon retour sur Pay My Buddy</h1>
+          <p>Connectez-vous pour envoyer de l’argent à vos amis.</p>
+        </div>
+        <div class="pmb-alerts">
+          <div
+            th:if="${param.error}"
+            class="pmb-alert pmb-alert-error"
+            role="alert"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+            <p>
+              <strong>Identifiant ou mot de passe incorrect.</strong> Vérifiez
+              vos informations et réessayez.
+            </p>
+          </div>
+          <div
+            th:if="${param.logout}"
+            class="pmb-alert pmb-alert-success"
+            role="status"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="m8 12 3 3 5-6" />
+            </svg>
+            <p>Vous êtes déconnecté.</p>
+          </div>
+          <div
+            th:if="${success}"
+            class="pmb-alert pmb-alert-success"
+            role="status"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="m8 12 3 3 5-6" />
+            </svg>
+            <p th:text="${success}"></p>
+          </div>
+        </div>
+        <form th:action="@{/login}" method="post" class="pmb-auth-form">
+          <div class="pmb-field">
+            <label class="pmb-label" for="email">Adresse e-mail</label>
+            <div class="pmb-control">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="m22 6-10 7L2 6" />
+              </svg>
+              <input
+                id="email"
+                type="email"
+                name="username"
+                class="pmb-input"
+                placeholder="nom@exemple.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+          <div class="pmb-field">
+            <label class="pmb-label" for="password">Mot de passe</label>
+            <div class="pmb-control">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <input
+                id="password"
+                type="password"
+                name="password"
+                class="pmb-input"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+          </div>
+          <button type="submit" class="pmb-btn pmb-btn-primary pmb-btn-block">
+            Se connecter
+          </button>
+        </form>
+        <p class="pmb-auth-foot">
+          Pas encore de compte ?
+          <a th:href="@{/register}" class="pmb-link">Créer un compte</a>
         </p>
-        <p th:if="${param.logout}" class="alert-success">
-          Vous êtes déconnecté
-        </p>
-        <p th:if="${success}" th:text="${success}" class="alert-success"></p>
-      </div>
-    </div>
+      </section>
+    </main>
   </body>
 </html>
