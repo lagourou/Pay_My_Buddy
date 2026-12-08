@@ -20,8 +20,8 @@ services:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
       timeout: 5s
-      retries: 10
       start_period: 30s
+      retries: 10
 
   stockmeat-api:
     build: /opt/stockmeat
@@ -31,16 +31,15 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      mysqldb:
-        condition: service_healthy
+      - mysqldb
     networks:
       - backend
 
   paymybuddy-api:
-    build: /opt/paymybuddy
+    build: .
     container_name: paymybuddy-api
     env_file:
-      - /opt/paymybuddy/.env
+      - .env
     ports:
       - "8081:8081"
     # Attend que MySQL soit réellement prêt (et pas seulement que le conteneur soit lancé)
