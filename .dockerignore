@@ -1,4 +1,5 @@
-# Seul le JAR est nécessaire pour construire l'image.
-# Tout le reste (sources, target/, .git, et surtout un éventuel .env) est exclu du contexte Docker.
+# Seuls pom.xml et src/ sont nécessaires pour construire l'API.
+# Tout le reste (et surtout .env et ses mots de passe) est exclu du contexte Docker.
 *
-!app.jar
+!pom.xml
+!src/

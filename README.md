@@ -1,158 +1,93 @@
-# Pay_My_Buddy
+# Pay My Buddy
 
-L'application Pay My Buddy est une application qui permet aux utilisateurs d'envoyer de l'argent
-à leurs amis ou contacts.
+Application web pour **payer ses amis** et surtout **se prêter de l'argent entre proches sans gêne** :
+un échéancier accepté par les deux, des remboursements prélevés automatiquement, la possibilité de
+demander un report, et une reconnaissance de dette prête à imprimer.
 
-# Technologies utilisées
+> Projet d'étude OpenClassrooms (P6), repensé pour un portfolio. Non commercialisé.
 
-• **Java 17** - Langage de programmation  
-• **Spring Boot 3.4.5** - Framework d'application  
-• **Spring Data JPA** - Sauvegarde des données  
-• **Spring Security** - Authentification et autorisation  
-• **Maven** - Gestion des dépendances  
-• **Lombok** - Simplifie le code en réduisant la répétition  
-• **Thymeleaf** - Génération de pages web dynamiques  
-• **MySQL** - Base de données  
-• **JaCoCo** - Couverture de code Java  
-• **JUnit** - Outil pour tester le code  
-• **MapStruct** - Convertit facilement des objets Java entre eux
+## Ce qui rend le projet différent
 
-# Fonctionnalités
+La plupart des applications de paiement entre amis s'arrêtent au virement. Or un prêt entre proches
+pose de vrais problèmes : on n'ose pas relancer, on oublie les dates, il n'y a aucune trace écrite.
+Pay My Buddy y répond :
 
-• **Inscription et connexion sécurisée** des utilisateurs  
-• **Ajout d'amis** pour effectuer des transactions  
-• **Transfert d'argent** entre amis  
-• **Gestion des comptes** et historique des transactions  
-• **Protection des données** via Spring Security
+| Problème réel | Réponse dans l'application |
+|---|---|
+| « Je n'ose pas lui rappeler qu'il me doit de l'argent » | Les échéances sont **prélevées automatiquement** chaque matin |
+| « On ne s'est jamais mis d'accord sur les dates » | **Échéancier proposé puis accepté** par les deux personnes |
+| « J'ai un imprévu ce mois-ci » | **Demande de report** (30 jours max, une fois) que le prêteur accepte ou refuse |
+| « Il n'y a aucune trace écrite » | **Reconnaissance de dette** imprimable (montant en chiffres et en lettres, art. 1376 du Code civil) |
+| « Je vais oublier la date » | Export **calendrier .ics** avec rappel la veille |
+| « Puis-je lui faire confiance ? » | **Score de fiabilité** : % d'échéances payées à temps |
 
-# Architecture du Projet
+Les prêts sont **sans frais ni intérêts**. Les paiements classiques ont 0,5 % de frais.
 
-• **Controller** : Reçoit les demandes et envoie les réponses  
-• **Service** : Gère la logique de l'application  
-• **Model** : Représente les éléments du projet  
-• **DTO** : Objets de transfert de données  
-• **Mapper** : Transforme les objets d’un format à un autre
+## Technologies
 
-# Diagrammes
+| Partie | Choix |
+|---|---|
+| API | Java 17, Spring Boot 3.4, Spring Security 6 (session + cookie HttpOnly + CSRF), Spring Data JPA |
+| Base de données | **PostgreSQL**, schéma versionné avec **Flyway** |
+| Front | **Angular 20** : composants autonomes, signals, sans zone.js, pages chargées à la demande |
+| Tests | JUnit 5, MockMvc, H2 en mode PostgreSQL (78 tests, ~97 % de couverture) ; Jasmine/Karma côté Angular |
+| Déploiement | Docker multi-étapes, nginx, Docker Compose, GitHub Actions, analyse Trivy |
 
-• **Diagramme UML** montre les relations entre les différentes tables et leurs éléments.
+## Architecture
 
-![Capture](https://github.com/user-attachments/assets/6805b6a5-beb4-4bfe-88d1-8b25a781c2ab)
-
-• **Diagramme MPD** montre comment les données de l'application sont structurées et liées.
-
-![Diagramm_MPD](https://github.com/user-attachments/assets/87814431-9ba7-4f96-8034-80724ac688ab)
-
-Le schéma de la base de données repose sur trois entités principales :
-
-- **User** : Contient les informations des utilisateurs, telles que l'email, le mot de passe et le solde.
-- **Transaction** : Enregistre chaque transfert d'argent, incluant le montant, la date et une description.
-- **User_Connections** : Gère les liens d’amitié entre les utilisateurs.
-
-Les relations entre ces entités sont les suivantes :
-
-- Un utilisateur peut être connecté à plusieurs autres utilisateurs.
-- Un utilisateur peut réaliser plusieurs transactions, soit en envoyant, soit en recevant de l'argent.
-- Chaque transaction est associée à un expéditeur et un destinataire.
-
-# Documentation
-
-**Javadoc**:
-<br>
-La documentation Javadoc aide à mieux comprendre le code Java et à le rendre plus clair
-<br>
-Consulter la Javadoc qui est dans **target/site/apidocs**
-
-# Configuration requise
-
-- Java 17
-- MySql
-- Maven
-
-# Installation
-
-- **1** Cloner le dépôt GitHub.
-- **2** Ajouter les informations MySQL dans 'application.properties'
-- **3** Construire le projet : Exécuter
-
-```bash
-mvn clean package
+```
+navigateur ──► nginx (Angular + relais /api) ──► API Spring Boot ──► PostgreSQL
 ```
 
-- **4** Lancer l'application : Exécuter
+```
+src/main/java/.../
+  model/          entités et règles métier (Loan, LoanInstallment, LoanSchedule...)
+  service/        cas d'usage transactionnels (paiements, prêts, prélèvements)
+  web/            contrôleurs REST + gestion des erreurs (Problem Details RFC 9457)
+  security/       configuration Spring Security, limite des tentatives de connexion
+  dto/            objets échangés avec le front (records Java)
+src/main/resources/db/migration/   scripts Flyway (V1 schéma, V2 prêts)
+frontend/src/app/
+  core/           services HTTP, authentification, gardes, intercepteur
+  features/       une page par dossier (auth, transfer, loans, connections, profile)
+  shared/         icônes, libellés
+```
 
-```bash
+## Lancer le projet en local
+
+Prérequis : Java 17, Node 22, PostgreSQL.
+
+```powershell
+# 1. Créer la base et l'utilisateur (demande le mot de passe "postgres", remplit .env)
+powershell -ExecutionPolicy Bypass -File database\installer-base-locale.ps1
+
+# 2. API (port 8081, profil dev : comptes de démonstration créés automatiquement)
 mvn spring-boot:run
+
+# 3. Front (port 4200, /api relayé vers 8081)
+cd frontend; npm install; npm start
 ```
 
-- **5** Accéder à l'application via l'adresse : **http://localhost:8080**
+Ouvrir http://localhost:4200. Comptes de démonstration : `alice@demo.fr`, `bob@demo.fr`, `chloe@demo.fr`
+(mot de passe `demo1234`), accessibles aussi en un clic sur la page de connexion.
 
-# Tests
-
-**Tests Unitaires** : Le projet inclut des tests unitaires pour couvrir toute les couches de l'application
-
-Lancer les tests avec :
+## Lancer avec Docker
 
 ```bash
-mvn test
+cp .env.example .env     # puis renseigner POSTGRES_PASSWORD
+docker compose up -d --build paymybuddy-web
 ```
 
-Générer le rapport (Jacoco) de couverture du code avec :
+Application disponible sur http://localhost:8081.
+
+## Tests
 
 ```bash
-mvn jacoco:report
+mvn verify                       # API : tests + contrôle de couverture (≥ 90 % lignes)
+cd frontend && npm run test:ci   # Angular
 ```
 
-Générer le rapport (Surefire) d'affichage des tests unitaires avec :
+## Documentation
 
-```bash
-mvn surefire-report:report
-```
-
-Consulter les rapports qui sont dans **target/site/jacoco/** et **target/site/**
-
-# Sécurité
-
-L'application utilise Spring Security pour gérer l'authentification et l'autorisation des utilisateurs.
-<br>
-Les mots de passe sont sécurisés grâce à un encodage avec BCrypt.
-
-# Navigation dans l'Application
-
-L'application utilise **Thymeleaf** pour générer plusieurs pages **HTML** dynamiques.
-
-- **login.html** : Page de connexion
-- **register.html** : Page d'inscription
-- **profil.html** : Gestion du compte utilisateur
-- **userConnections** : Gestion des amis/contacts
-- **transaction.html** : Transactions et suivi des paiements
-
-# Traitement des exceptions
-
-L'application possède un gestionnaire d'exceptions centralisé qui capte et traite certaines exceptions spécifiques comme :
-
-- **EntityNotFoundException** : Entité introuvable
-- **UserNotFoundException** : Utilisateur n'existe pas
-- **FriendAlreadyExistsException** : Connexion existante entre deux utilisateurs
-- **ContactAlreadyExistException** : Contact existant dans la liste de l'utilisateur
-- **InsufficientBalanceException** : Solde insuffisant pour effectuer une transaction
-- **SelfTransferredAmountException** : Transfert vers soi-même interdit
-
-# Architecture des répertoires
-
-- **src/main/java** : Répertoire du code source principal
-- **src/main/resources** : Ressources de l'application(templates, CSS, application.properties et scripts SQL)
-- **src/test/java** : Tests unitaires
-
-# Accessibilité et Conformité WCAG
-
-L'application a été conçue pour respecter les normes **WCAG 2.1 niveau AA**, garantissant une expérience accessible et inclusive pour tous les utilisateurs.
-
-**Optimisations mises en place** :
-
-- **Contraste amélioré** : Respect des ratios WCAG pour une meilleure lisibilité.
-- **Liens identifiables** : Soulignement par défaut et surbrillance au survol dans les formulaires.
-- **Navigation au clavier** : Focus visible et optimisé pour tous les éléments interactifs.
-- **Formulaires accessibles** : Labels explicites et messages d'erreur clairs pour une meilleure compréhension.
-
-Grâce à ces améliorations, l'application demeure **fonctionnelle, intuitive et agréable** pour les utilisateurs.
+- `docs/Rapport_refonte_PayMyBuddy.pdf` : la refonte PostgreSQL + Angular et les prêts entre amis, expliqués simplement.
+- `docs/Rapport_ameliorations_PayMyBuddy.pdf` : les premières améliorations (sécurité, tests, CI).

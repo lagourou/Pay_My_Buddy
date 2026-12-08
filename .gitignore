@@ -30,3 +30,8 @@ Thumbs.db
 
 # JAR copié à la racine pour construire l'image Docker
 app.jar
+
+# Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/

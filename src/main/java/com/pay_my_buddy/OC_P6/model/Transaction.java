@@ -5,46 +5,71 @@ import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import lombok.Data;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
+/**
+ * Mouvement d'argent entre deux comptes. Immuable : une fois créé, il n'a pas de setter.
+ */
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(name = "transaction")
-@Data
+@Table(name = "transactions")
 public class Transaction {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
     private Long id;
 
-    // Pas de cascade : une transaction ne doit jamais créer, modifier ou supprimer un utilisateur.
-    // (Avec CascadeType.ALL, supprimer une transaction supprimait aussi l'expéditeur et le destinataire.)
-    @ManyToOne
-    @JoinColumn(name = "sender", nullable = false)
+    // LAZY : on ne charge l'expéditeur / le destinataire que si on en a besoin
+    // (les requêtes d'historique les récupèrent explicitement en une seule fois).
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "sender_id", nullable = false, updatable = false)
     private User sender;
 
-    @ManyToOne
-    @JoinColumn(name = "receiver", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "receiver_id", nullable = false, updatable = false)
     private User receiver;
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, updatable = false)
+    private TransactionKind kind;
+
+    @Column(length = 140, updatable = false)
     private String description;
 
-    // 2 décimales, comme le solde (account_balance) et le script SQL : DECIMAL(10,2)
-    @Column(name = "amount", precision = 10, scale = 2)
+    @Column(nullable = false, precision = 12, scale = 2, updatable = false)
     private BigDecimal amount;
 
-    // Frais de 0,5 % prélevés à l'expéditeur, conservés pour la traçabilité (monétisation de l'application)
-    @Column(name = "fee", precision = 10, scale = 2)
+    @Column(nullable = false, precision = 12, scale = 2, updatable = false)
     private BigDecimal fee;
 
-    @Column(name = "transaction_date", nullable = false, updatable = false)
-    private LocalDateTime transactionDate = LocalDateTime.now();
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "loan_id", updatable = false)
+    private Loan loan;
 
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    public Transaction(User sender, User receiver, TransactionKind kind, String description, BigDecimal amount,
+            BigDecimal fee, Loan loan, LocalDateTime createdAt) {
+        this.sender = sender;
+        this.receiver = receiver;
+        this.kind = kind;
+        this.description = description;
+        this.amount = amount;
+        this.fee = fee;
+        this.loan = loan;
+        this.createdAt = createdAt;
+    }
 }

@@ -1,10 +1,65 @@
-# La clé "version" a été retirée : elle est obsolète avec Docker Compose v2.
+# Les mots de passe ne sont jamais écrits dans ce fichier : ils sont lus dans le fichier .env
+# placé à côté (jamais commité). Modèle : .env.example
 #
-# Les mots de passe ne sont plus écrits dans ce fichier : ils sont lus dans un fichier .env
-# placé À CÔTÉ de docker-compose.yml sur le serveur (jamais commité), par exemple :
-#   MYSQL_ROOT_PASSWORD=un_mot_de_passe_long_et_unique
+#   docker compose up -d --build      puis ouvrir http://<serveur>:8081
+#
+# Architecture Pay My Buddy :
+#   navigateur --> paymybuddy-web (nginx : Angular + relais /api) --> paymybuddy-api (Spring Boot) --> postgres
+# Seul nginx est exposé : l'API et la base ne sont joignables que sur le réseau interne Docker.
 
 services:
+
+  # ---------------------------------------------------------------- Pay My Buddy
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: paymybuddy-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-paymybuddy}
+      POSTGRES_USER: ${POSTGRES_USER:-paymybuddy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD doit être défini dans .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - paymybuddy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 10
+    restart: unless-stopped
+
+  paymybuddy-api:
+    build: .
+    container_name: paymybuddy-api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-paymybuddy}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-paymybuddy}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      DEMO_DATA: ${DEMO_DATA:-false}
+    # Attend que PostgreSQL soit réellement prêt (pas seulement que le conteneur soit lancé)
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - paymybuddy
+    restart: unless-stopped
+
+  paymybuddy-web:
+    build: ./frontend
+    container_name: paymybuddy-web
+    ports:
+      - "8081:80"
+    depends_on:
+      paymybuddy-api:
+        condition: service_healthy
+    networks:
+      - paymybuddy
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- StockMeat (autre projet du serveur, inchangé)
 
   mysqldb:
     image: mysql:8
@@ -15,7 +70,6 @@ services:
       - mysql_data:/var/lib/mysql
     networks:
       - backend
-    # Le port 3306 n'est volontairement pas publié : la base n'est joignable que par les API
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
@@ -35,23 +89,10 @@ services:
     networks:
       - backend
 
-  paymybuddy-api:
-    build: .
-    container_name: paymybuddy-api
-    env_file:
-      - .env
-    ports:
-      - "8081:8081"
-    # Attend que MySQL soit réellement prêt (et pas seulement que le conteneur soit lancé)
-    depends_on:
-      mysqldb:
-        condition: service_healthy
-    restart: unless-stopped
-    networks:
-      - backend
-
 networks:
+  paymybuddy:
   backend:
 
 volumes:
+  postgres_data:
   mysql_data:

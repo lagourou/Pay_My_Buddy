@@ -1,32 +1,43 @@
-# Image d'exécution de Pay My Buddy.
-# Le JAR est construit AVANT (mvn package, en local ou dans la CI GitHub Actions)
-# puis copié sous le nom app.jar à côté de ce Dockerfile.
+# syntax=docker/dockerfile:1
+# =====================================================================
+# API Pay My Buddy (Spring Boot) : image construite en 2 étapes.
+#   1. "build" : compile le projet avec Maven (outils de compilation)
+#   2. image finale : uniquement Java (JRE) + l'application, sans compilateur
+# =====================================================================
 
-# openjdk:17 est obsolète (plus de mises à jour de sécurité) : on utilise Eclipse Temurin,
-# en version JRE uniquement (pas de compilateur dans l'image de production).
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /build
+# Les dépendances d'abord : tant que pom.xml ne change pas, cette étape vient du cache Docker
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY src ./src
+# Les tests sont exécutés par la CI (mvn verify) : inutile de les relancer ici
+RUN mvn -B -q package -DskipTests -Djacoco.skip=true -Dmaven.javadoc.skip=true \
+    && java -Djarmode=tools -jar target/OC_P6-*.jar extract --layers --launcher --destination extracted
+
 FROM eclipse-temurin:17-jre-jammy
 
-# curl sert uniquement à la sonde de santé (HEALTHCHECK) ci-dessous
+# curl sert uniquement à la sonde de santé ; l'application ne tourne pas en root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# L'application ne tourne plus en root : en cas de faille, l'attaquant n'a pas les droits root du conteneur
-RUN groupadd --system app && useradd --system --gid app --no-create-home app
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system app && useradd --system --gid app --no-create-home app
 
 WORKDIR /app
-COPY --chown=app:app app.jar app.jar
+# Couches séparées (dépendances / application) : une mise à jour du code ne renvoie
+# que la dernière couche, de quelques centaines de Ko, au lieu de tout le JAR
+COPY --from=build --chown=app:app /build/extracted/dependencies/ ./
+COPY --from=build --chown=app:app /build/extracted/spring-boot-loader/ ./
+COPY --from=build --chown=app:app /build/extracted/snapshot-dependencies/ ./
+COPY --from=build --chown=app:app /build/extracted/application/ ./
 USER app
 
-# Profil prod activé par défaut (lecture des identifiants de base dans les variables d'environnement).
-# SERVER_PORT a une valeur par défaut : l'application démarre même s'il est absent du .env.
 ENV SPRING_PROFILES_ACTIVE=prod \
-    SERVER_PORT=8081
+    SERVER_PORT=8081 \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 
 EXPOSE 8081
-
-# Docker sait si l'application est réellement prête (et pas seulement si le processus tourne)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD curl -fs "http://localhost:${SERVER_PORT}/actuator/health" || exit 1
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

@@ -1,8 +1,8 @@
 # Intégration continue de Pay My Buddy
 # À chaque push ou pull request sur main :
-#   1. compilation + tests unitaires et d'intégration + contrôle de couverture JaCoCo (mvn verify)
-#   2. publication des rapports de tests et de couverture
-#   3. construction de l'image Docker et analyse de ses vulnérabilités (Trivy)
+#   1. API : compilation + tests + contrôle de couverture JaCoCo (mvn verify)
+#   2. Front Angular : tests (Chrome sans écran) + build de production (budgets de taille vérifiés)
+#   3. Images Docker de l'API et du front, puis analyse de leurs vulnérabilités (Trivy)
 name: CI
 
 on:
@@ -11,76 +11,75 @@ on:
   pull_request:
     branches: [main]
 
-# Droits minimum : le workflow ne fait que lire le dépôt
 permissions:
   contents: read
 
 jobs:
-  build-test:
-    name: Build, tests et couverture
+  api:
+    name: API - tests et couverture
     runs-on: ubuntu-latest
-
     steps:
-      - name: Récupération du code
-        uses: actions/checkout@v4
-
-      - name: Installation de Java 17 (Temurin) avec cache Maven
+      - uses: actions/checkout@v4
+      - name: Java 17 (Temurin) avec cache Maven
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
-
-      # verify = compile + tests + rapport JaCoCo + contrôle des seuils de couverture
-      # (le build échoue si un test échoue ou si la couverture passe sous le seuil du pom.xml)
+      # Le build échoue si un test échoue ou si la couverture passe sous le seuil du pom.xml
       - name: Compilation, tests et contrôle de couverture
         run: mvn -B verify
-
-      - name: Publication des rapports de tests et de couverture
+      - name: Publication des rapports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rapports-tests
+          name: rapports-api
           path: |
             target/surefire-reports/
             target/site/jacoco/
           retention-days: 14
 
-      - name: Publication du JAR
-        uses: actions/upload-artifact@v4
+  front:
+    name: Front Angular - tests et build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Node 22 avec cache npm
+        uses: actions/setup-node@v4
         with:
-          name: app-jar
-          path: target/OC_P6-*.jar
-          retention-days: 7
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Tests unitaires
+        run: npm run test:ci
+      # Échoue si le JavaScript initial dépasse le budget fixé dans angular.json
+      - name: Build de production
+        run: npx ng build --configuration production
 
   docker:
-    name: Image Docker et analyse de sécurité
+    name: Images Docker et analyse de sécurité
     runs-on: ubuntu-latest
-    needs: build-test
-
+    needs: [api, front]
+    strategy:
+      matrix:
+        include:
+          - image: paymybuddy-api
+            context: .
+          - image: paymybuddy-web
+            context: frontend
     steps:
-      - name: Récupération du code
-        uses: actions/checkout@v4
-
-      - name: Récupération du JAR construit à l'étape précédente
-        uses: actions/download-artifact@v4
-        with:
-          name: app-jar
-          path: target
-
-      # Même principe que sur le serveur : le Dockerfile attend un app.jar à côté de lui
-      - name: Préparation de app.jar
-        run: cp target/OC_P6-*.jar app.jar
-
-      - name: Construction de l'image
-        run: docker build -t paymybuddy:${{ github.sha }} .
-
-      # Signale les vulnérabilités connues (CRITICAL/HIGH) du système et des dépendances de l'image.
-      # exit-code 0 : rapport informatif, ne bloque pas le build (passer à 1 pour le rendre bloquant).
-      - name: Analyse des vulnérabilités de l'image (Trivy)
+      - uses: actions/checkout@v4
+      - name: Construction de l'image ${{ matrix.image }}
+        run: docker build -t ${{ matrix.image }}:${{ github.sha }} ${{ matrix.context }}
+      # Rapport informatif (exit-code 0) : passer à 1 pour bloquer le build en cas de faille connue
+      - name: Analyse des vulnérabilités (Trivy)
         uses: aquasecurity/trivy-action@0.28.0
         with:
-          image-ref: paymybuddy:${{ github.sha }}
+          image-ref: ${{ matrix.image }}:${{ github.sha }}
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '0'
