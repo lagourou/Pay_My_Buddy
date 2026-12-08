@@ -12,26 +12,26 @@ La plupart des applications de paiement entre amis s'arrêtent au virement. Or u
 pose de vrais problèmes : on n'ose pas relancer, on oublie les dates, il n'y a aucune trace écrite.
 Pay My Buddy y répond :
 
-| Problème réel | Réponse dans l'application |
-|---|---|
-| « Je n'ose pas lui rappeler qu'il me doit de l'argent » | Les échéances sont **prélevées automatiquement** chaque matin |
-| « On ne s'est jamais mis d'accord sur les dates » | **Échéancier proposé puis accepté** par les deux personnes |
-| « J'ai un imprévu ce mois-ci » | **Demande de report** (30 jours max, une fois) que le prêteur accepte ou refuse |
-| « Il n'y a aucune trace écrite » | **Reconnaissance de dette** imprimable (montant en chiffres et en lettres, art. 1376 du Code civil) |
-| « Je vais oublier la date » | Export **calendrier .ics** avec rappel la veille |
-| « Puis-je lui faire confiance ? » | **Score de fiabilité** : % d'échéances payées à temps |
+| Problème réel                                           | Réponse dans l'application                                                                          |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| « Je n'ose pas lui rappeler qu'il me doit de l'argent » | Les échéances sont **prélevées automatiquement** chaque matin                                       |
+| « On ne s'est jamais mis d'accord sur les dates »       | **Échéancier proposé puis accepté** par les deux personnes                                          |
+| « J'ai un imprévu ce mois-ci »                          | **Demande de report** (30 jours max, une fois) que le prêteur accepte ou refuse                     |
+| « Il n'y a aucune trace écrite »                        | **Reconnaissance de dette** imprimable (montant en chiffres et en lettres, art. 1376 du Code civil) |
+| « Je vais oublier la date »                             | Export **calendrier .ics** avec rappel la veille                                                    |
+| « Puis-je lui faire confiance ? »                       | **Score de fiabilité** : % d'échéances payées à temps                                               |
 
 Les prêts sont **sans frais ni intérêts**. Les paiements classiques ont 0,5 % de frais.
 
 ## Technologies
 
-| Partie | Choix |
-|---|---|
-| API | Java 17, Spring Boot 3.4, Spring Security 6 (session + cookie HttpOnly + CSRF), Spring Data JPA |
-| Base de données | **PostgreSQL**, schéma versionné avec **Flyway** |
-| Front | **Angular 20** : composants autonomes, signals, sans zone.js, pages chargées à la demande |
-| Tests | JUnit 5, MockMvc, H2 en mode PostgreSQL (78 tests, ~97 % de couverture) ; Jasmine/Karma côté Angular |
-| Déploiement | Docker multi-étapes, nginx, Docker Compose, GitHub Actions, analyse Trivy |
+| Partie          | Choix                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| API             | Java 17, Spring Boot 3.4, Spring Security 6 (session + cookie HttpOnly + CSRF), Spring Data JPA      |
+| Base de données | **PostgreSQL**, schéma versionné avec **Flyway**                                                     |
+| Front           | **Angular 20** : composants autonomes, signals, sans zone.js, pages chargées à la demande            |
+| Tests           | JUnit 5, MockMvc, H2 en mode PostgreSQL (78 tests, ~97 % de couverture) ; Jasmine/Karma côté Angular |
+| Déploiement     | Docker multi-étapes, nginx, Docker Compose, GitHub Actions, analyse Trivy                            |
 
 ## Architecture
 
@@ -86,8 +86,3 @@ Application disponible sur http://localhost:8081.
 mvn verify                       # API : tests + contrôle de couverture (≥ 90 % lignes)
 cd frontend && npm run test:ci   # Angular
 ```
-
-## Documentation
-
-- `docs/Rapport_refonte_PayMyBuddy.pdf` : la refonte PostgreSQL + Angular et les prêts entre amis, expliqués simplement.
-- `docs/Rapport_ameliorations_PayMyBuddy.pdf` : les premières améliorations (sécurité, tests, CI).
