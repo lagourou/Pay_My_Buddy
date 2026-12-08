@@ -26,6 +26,25 @@
     <div th:if="${success}" class="alert alert-success">
       <p th:text="${success}"></p>
     </div>
+    <div class="balance-bar">
+      <p class="balance">
+        Mon solde :
+        <strong th:text="${userBalance != null} ? ${#numbers.formatDecimal(userBalance, 1, 'WHITESPACE', 2, 'COMMA')} + ' €' : '0,00 €'">0,00 €</strong>
+      </p>
+      <form th:action="@{/payment}" method="post" class="deposit-form">
+        <input
+          type="number"
+          step="0.01"
+          min="0.01"
+          max="1000"
+          name="amount"
+          id="depositAmount"
+          placeholder="Montant (max 1000 €)"
+          aria-label="Montant du dépôt"
+          required />
+        <button type="submit" class="btn-deposit">Ajouter de l'argent</button>
+      </form>
+    </div>
     <form
       th:action="@{/pay}"
       th:object="${transactionRequest}"

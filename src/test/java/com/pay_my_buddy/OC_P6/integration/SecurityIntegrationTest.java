@@ -178,6 +178,36 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    @DisplayName("La page Transférer affiche le solde et le formulaire de dépôt")
+    @WithUserDetails("test@example.com")
+    void transactionPageShowsBalanceAndDepositForm() throws Exception {
+        String html = mockMvc.perform(get("/transaction"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        org.junit.jupiter.api.Assertions.assertTrue(html.contains("800,00 €"), "le solde doit être affiché");
+        org.junit.jupiter.api.Assertions.assertTrue(html.contains("action=\"/payment\""),
+                "le formulaire de dépôt doit appeler /payment");
+    }
+
+    @Test
+    @DisplayName("Un dépôt crédite le solde ; un dépôt au-delà de 1000 € est refusé")
+    @WithUserDetails("jdoe@gmail.com")
+    void depositCreditsBalanceAndIsCapped() throws Exception {
+        mockMvc.perform(post("/payment").with(csrf()).param("amount", "150.00"))
+                .andExpect(redirectedUrl("/transaction"))
+                .andExpect(flash().attribute("success", "Dépôt réussi"));
+        assertEquals(0, new BigDecimal("150.00")
+                .compareTo(userRepository.findByEmail("jdoe@gmail.com").orElseThrow().getAccountBalance()));
+
+        mockMvc.perform(post("/payment").with(csrf()).param("amount", "1000.01"))
+                .andExpect(redirectedUrl("/transaction"))
+                .andExpect(flash().attribute("error", "Erreur : Le dépôt est limité à 1000 € par opération"));
+        assertEquals(0, new BigDecimal("150.00")
+                .compareTo(userRepository.findByEmail("jdoe@gmail.com").orElseThrow().getAccountBalance()));
+    }
+
+    @Test
     @DisplayName("Paiement refusé si le destinataire n'est pas une relation")
     @WithUserDetails("jdoe@gmail.com")
     void paymentToNonConnectionIsRejected() throws Exception {

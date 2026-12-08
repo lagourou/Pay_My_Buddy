@@ -410,6 +410,57 @@ body {
   width: 100%;
 }
 
+/* Solde et dépôt d'argent */
+.balance-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  width: 100%;
+  max-width: 700px;
+  margin-top: 30px;
+  padding: 15px 20px;
+  border: 1px solid #ccc8c8;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.balance-bar .balance {
+  margin: 0;
+  font-size: 18px;
+}
+
+.deposit-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.deposit-form input {
+  width: 190px;
+  padding: 10px;
+  font-size: 15px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.btn-deposit {
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: bold;
+  background-color: #2e9e4f;
+  border: none;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-deposit:hover {
+  background-color: #23803e;
+}
+
 .btn-pay {
   display: block;
   padding: 12px;
