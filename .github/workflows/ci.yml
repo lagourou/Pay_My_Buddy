@@ -77,7 +77,7 @@ jobs:
         run: docker build -t ${{ matrix.image }}:${{ github.sha }} ${{ matrix.context }}
       # Rapport informatif (exit-code 0) : passer à 1 pour bloquer le build en cas de faille connue
       - name: Analyse des vulnérabilités (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ matrix.image }}:${{ github.sha }}
           severity: CRITICAL,HIGH
