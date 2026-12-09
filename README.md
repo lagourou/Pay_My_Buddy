@@ -174,6 +174,89 @@ erDiagram
     }
 ```
 
+## Interface (maquettes fonctionnelles)
+
+Les maquettes montrent les champs, les boutons et l'organisation de chaque écran,
+avec les couleurs de l'application. Les données affichées sont des exemples.
+
+### La structure commune
+
+Toutes les pages, une fois connecté, ont la même structure : un **menu en haut** ①
+et une **zone de contenu** ② faite d'un titre et de cartes blanches.
+
+![Structure commune des pages](assets/maquettes/0-structure.svg)
+
+### Le parcours utilisateur
+
+```mermaid
+flowchart LR
+    C[Connexion<br/>ou inscription] --> M((Menu))
+    M --> T[Transférer]
+    M --> R[Relations]
+    M --> P[Prêts]
+    M --> F[Profil]
+    P --> N[Nouveau prêt]
+    N --> D[Détail du prêt]
+    D --> A[Reconnaissance<br/>de dette]
+    R -. Payer .-> T
+    R -. Prêt .-> N
+
+    classDef page fill:#ffffff,stroke:#0066e0,color:#0f172a
+    classDef start fill:#e8f1ff,stroke:#0066e0,color:#0066e0
+    classDef menu fill:#0066e0,stroke:#0066e0,color:#ffffff
+    class T,P,R,F,N,D,A page
+    class C start
+    class M menu
+```
+
+La vie d'un prêt, vue par l'utilisateur :
+
+```mermaid
+flowchart LR
+    A[Proposé] -- "l'ami accepte" --> B[En cours]
+    A -- "l'ami refuse<br/>ou annulation" --> X[Refusé / annulé]
+    B -- "échéances prélevées<br/>automatiquement" --> C[Remboursé]
+
+    classDef wait fill:#fff4e0,stroke:#f5a623,color:#0f172a
+    classDef run fill:#e8f1ff,stroke:#0066e0,color:#0f172a
+    classDef ok fill:#e7f7ef,stroke:#117a52,color:#0f172a
+    classDef ko fill:#fdeeec,stroke:#c8281c,color:#0f172a
+    class A wait
+    class B run
+    class C ok
+    class X ko
+```
+
+### Les écrans
+
+**Connexion** : e-mail, mot de passe, et des comptes de démonstration accessibles en un clic.
+
+![Maquette de la page Connexion](assets/maquettes/1-connexion.svg)
+
+**Transférer** (page d'accueil) : le solde, un dépôt d'argent, un paiement à un ami et l'historique.
+
+![Maquette de la page Transférer](assets/maquettes/2-transferer.svg)
+
+**Prêts** : ce qu'on me doit, ce que je dois, les propositions à traiter, et la liste des prêts.
+
+![Maquette de la page Prêts](assets/maquettes/3-prets.svg)
+
+**Nouveau prêt** : le formulaire à gauche, l'échéancier calculé en direct à droite.
+
+![Maquette de la page Nouveau prêt](assets/maquettes/4-nouveau-pret.svg)
+
+**Détail d'un prêt** : où en est le remboursement, les échéances, la demande de report et la fiabilité de l'ami.
+
+![Maquette de la page Détail d'un prêt](assets/maquettes/5-detail-pret.svg)
+
+**Relations** : ajouter un ami par son e-mail, puis le payer ou lui proposer un prêt en un clic.
+
+![Maquette de la page Relations](assets/maquettes/6-relations.svg)
+
+**Profil** : modifier son nom, son e-mail ou son mot de passe.
+
+![Maquette de la page Profil](assets/maquettes/7-profil.svg)
+
 ## Lancer le projet en local
 
 Prérequis : Java 17, Node 22, PostgreSQL.
