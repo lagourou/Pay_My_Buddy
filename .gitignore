@@ -25,6 +25,7 @@ Thumbs.db
 
 # Variables
 .env
+.env.example
 *.env
 
 
