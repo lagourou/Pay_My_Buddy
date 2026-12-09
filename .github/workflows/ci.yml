@@ -19,9 +19,9 @@ jobs:
     name: API - tests et couverture
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Java 17 (Temurin) avec cache Maven
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -31,7 +31,7 @@ jobs:
         run: mvn -B verify
       - name: Publication des rapports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rapports-api
           path: |
@@ -46,9 +46,9 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Node 22 avec cache npm
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -72,12 +72,12 @@ jobs:
           - image: paymybuddy-web
             context: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Construction de l'image ${{ matrix.image }}
         run: docker build -t ${{ matrix.image }}:${{ github.sha }} ${{ matrix.context }}
       # Rapport informatif (exit-code 0) : passer à 1 pour bloquer le build en cas de faille connue
       - name: Analyse des vulnérabilités (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ matrix.image }}:${{ github.sha }}
           severity: CRITICAL,HIGH
