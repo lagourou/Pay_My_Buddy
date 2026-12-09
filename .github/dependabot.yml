@@ -1,22 +1,63 @@
 # Dependabot ouvre automatiquement une pull request quand une dépendance a une nouvelle version
 # (en particulier les correctifs de sécurité). La CI vérifie ensuite que tout fonctionne encore.
+#
+# Règles choisies :
+#   - les versions MAJEURES sont ignorées (Java 17 -> 25, Spring Boot 3 -> 4, Angular 20 -> 21...) :
+#     ce sont des migrations, à faire volontairement, pas via une pull request automatique ;
+#   - les mises à jour mineures et correctifs sont regroupés : une seule pull request par écosystème
+#     au lieu d'une par dépendance ;
+#   - les alertes de sécurité restent traitées séparément par GitHub, même pour une version majeure.
 version: 2
 updates:
-  # Dépendances Maven (Spring Boot, MapStruct, Lombok, MySQL...)
+  # Back-end : dépendances Maven (Spring Boot, Flyway, PostgreSQL, Lombok...)
   - package-ecosystem: maven
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      maven:
+        update-types: ["minor", "patch"]
+
+  # Front-end : dépendances npm (Angular, RxJS, TypeScript...)
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm:
+        update-types: ["minor", "patch"]
+
+  # Images Docker du back-end (Maven + Java 17) et du front-end (Node + nginx)
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /frontend
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Le suffixe "-eclipse-temurin-17" fixe la version de Java : on garde Java 17
+      - dependency-name: "maven"
+        versions: [">= 3.10"]
+    groups:
+      docker:
+        update-types: ["minor", "patch"]
 
   # Actions utilisées par le workflow GitHub Actions
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-
-  # Image de base du Dockerfile (eclipse-temurin)
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      github-actions:
+        update-types: ["minor", "patch"]
