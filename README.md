@@ -4,8 +4,6 @@ Application web pour **payer ses amis** et surtout **se prêter de l'argent entr
 un échéancier accepté par les deux, des remboursements prélevés automatiquement, la possibilité de
 demander un report, et une reconnaissance de dette prête à imprimer.
 
-> Projet d'étude OpenClassrooms (P6), repensé pour un portfolio. Non commercialisé.
-
 ## Ce qui rend le projet différent
 
 La plupart des applications de paiement entre amis s'arrêtent au virement. Or un prêt entre proches
@@ -35,22 +33,145 @@ Les prêts sont **sans frais ni intérêts**. Les paiements classiques ont 0,5 %
 
 ## Architecture
 
-```
-navigateur ──► nginx (Angular + relais /api) ──► API Spring Boot ──► PostgreSQL
+L'application est découpée en trois parties qui communiquent entre elles.
+
+```mermaid
+flowchart LR
+    N([Navigateur]) --> F[Front Angular<br/>les pages]
+    F -- "requêtes /api" --> A[API Spring Boot<br/>les règles métier]
+    A --> B[(PostgreSQL<br/>les données)]
 ```
 
+- **Le front** affiche les pages et envoie les actions de l'utilisateur à l'API.
+- **L'API** vérifie qui est connecté, applique les règles (solde suffisant, échéances…) et répond en JSON.
+- **La base de données** conserve les comptes, les paiements et les prêts.
+
+À l'intérieur de l'API, chaque couche a un seul rôle :
+
+```mermaid
+flowchart LR
+    C[Contrôleurs<br/>reçoivent les requêtes] --> S[Services<br/>appliquent les règles] --> R[Repositories<br/>lisent et écrivent] --> B[(PostgreSQL)]
 ```
-src/main/java/.../
-  model/          entités et règles métier (Loan, LoanInstallment, LoanSchedule...)
-  service/        cas d'usage transactionnels (paiements, prêts, prélèvements)
-  web/            contrôleurs REST + gestion des erreurs (Problem Details RFC 9457)
-  security/       configuration Spring Security, limite des tentatives de connexion
-  dto/            objets échangés avec le front (records Java)
-src/main/resources/db/migration/   scripts Flyway (V1 schéma, V2 prêts)
-frontend/src/app/
-  core/           services HTTP, authentification, gardes, intercepteur
-  features/       une page par dossier (auth, transfer, loans, connections, profile)
-  shared/         icônes, libellés
+
+| Dossier                            | Contenu                                     |
+| ---------------------------------- | ------------------------------------------- |
+| `src/main/java/.../web`            | contrôleurs REST                            |
+| `src/main/java/.../service`        | paiements, prêts, prélèvements automatiques |
+| `src/main/java/.../model`          | entités (utilisateur, prêt, échéance…)      |
+| `src/main/resources/db/migration`  | scripts de création des tables (Flyway)     |
+| `frontend/src/app/features`        | une page Angular par dossier                |
+
+## Base de données
+
+Le schéma de la base de données repose sur cinq entités :
+
+- **User** : les informations des utilisateurs, telles que le nom, l'email, le mot de passe (chiffré) et le solde.
+- **User_Connections** : les liens d'amitié entre les utilisateurs.
+- **Transaction** : chaque mouvement d'argent, avec le montant, les frais, la date et une description.
+- **Loan** : un prêt entre deux amis, avec le montant, le motif, le nombre d'échéances et son état.
+- **Loan_Installment** : une échéance de remboursement d'un prêt, avec sa date, son montant et son état.
+
+Les relations entre ces entités sont les suivantes :
+
+- Un utilisateur peut être connecté à plusieurs autres utilisateurs.
+- Un utilisateur peut réaliser plusieurs transactions, soit en envoyant, soit en recevant de l'argent.
+- Chaque transaction est associée à un expéditeur et un destinataire.
+- Un prêt relie toujours deux utilisateurs : un prêteur et un emprunteur.
+- Un prêt est découpé en une ou plusieurs échéances (12 au maximum).
+- Chaque versement ou remboursement d'un prêt apparaît aussi comme une transaction liée à ce prêt.
+
+### Diagramme UML
+
+Il montre les relations entre les différentes entités et leurs éléments.
+
+```mermaid
+classDiagram
+    direction LR
+    class User {
+        username
+        email
+        password
+        balance
+    }
+    class UserConnection {
+        createdAt
+    }
+    class Transaction {
+        amount
+        fee
+        description
+        createdAt
+    }
+    class Loan {
+        principal
+        purpose
+        installmentCount
+        status
+    }
+    class LoanInstallment {
+        number
+        dueDate
+        amount
+        status
+    }
+
+    User "1" -- "0..*" UserConnection : ajoute un ami
+    UserConnection "0..*" -- "1" User : ami ajouté
+    User "1" -- "0..*" Transaction : envoie / reçoit
+    User "1" -- "0..*" Loan : prête / emprunte
+    Loan "1" *-- "1..12" LoanInstallment : se rembourse en
+    Loan "0..1" -- "0..*" Transaction : génère
+```
+
+### Diagramme MPD
+
+Il montre comment les données de l'application sont structurées et liées
+(PK = clé primaire, FK = clé étrangère vers une autre table).
+
+```mermaid
+erDiagram
+    users ||--o{ user_connections : "ajoute"
+    users ||--o{ user_connections : "est ajouté"
+    users ||--o{ transactions : "envoie / reçoit"
+    users ||--o{ loans : "prête / emprunte"
+    loans ||--|{ loan_installments : "contient"
+    loans |o--o{ transactions : "génère"
+
+    users {
+        BIGINT id PK
+        VARCHAR username
+        VARCHAR email "unique"
+        VARCHAR password_hash
+        NUMERIC balance "jamais négatif"
+    }
+    user_connections {
+        BIGINT user_id PK, FK
+        BIGINT connection_id PK, FK
+    }
+    transactions {
+        BIGINT id PK
+        BIGINT sender_id FK
+        BIGINT receiver_id FK
+        BIGINT loan_id FK "facultatif"
+        NUMERIC amount
+        NUMERIC fee
+        VARCHAR description
+    }
+    loans {
+        BIGINT id PK
+        BIGINT lender_id FK
+        BIGINT borrower_id FK
+        NUMERIC principal
+        VARCHAR purpose
+        VARCHAR status
+    }
+    loan_installments {
+        BIGINT id PK
+        BIGINT loan_id FK
+        DATE due_date
+        NUMERIC amount
+        VARCHAR status
+    }
 ```
 
 ## Lancer le projet en local
@@ -73,8 +194,17 @@ Ouvrir http://localhost:4200. Comptes de démonstration : `alice@demo.fr`, `bob@
 
 ## Lancer avec Docker
 
+Créer un fichier `.env` à côté de `docker-compose.yml` (il n'est jamais versionné) :
+
+```properties
+POSTGRES_PASSWORD=choisir-un-mot-de-passe
+# true si le site est servi en HTTPS
+SESSION_COOKIE_SECURE=false
+# true pour créer les comptes de démonstration
+DEMO_DATA=true
+```
+
 ```bash
-cp .env.example .env     # puis renseigner POSTGRES_PASSWORD
 docker compose up -d --build paymybuddy-web
 ```
 

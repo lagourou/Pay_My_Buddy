@@ -1,5 +1,5 @@
 # Les mots de passe ne sont jamais écrits dans ce fichier : ils sont lus dans le fichier .env
-# placé à côté (jamais commité). Modèle : .env.example
+# placé à côté (jamais commité). Variables attendues : voir la section Docker du README.
 #
 #   docker compose up -d --build      puis ouvrir http://<serveur>:8081
 #
