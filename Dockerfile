@@ -5,7 +5,7 @@
 #   2. image finale : uniquement Java (JRE) + l'application, sans compilateur
 # =====================================================================
 
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM maven:3.9-eclipse-temurin-26 AS build
 WORKDIR /build
 # Les dépendances d'abord : tant que pom.xml ne change pas, cette étape vient du cache Docker
 COPY pom.xml .
